@@ -1,0 +1,37 @@
+name: Compilar APK
+
+on:
+  push:
+  workflow_dispatch:   # permite rodar na mão: gh workflow run build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null || true
+
+      - name: Testes
+        run: bash tests/run.sh
+
+      - name: Compilar
+        run: bash build.sh
+
+      - name: Guardar o APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SolarDroid-Ultra
+          path: out/SolarDroid-Ultra.apk
+          if-no-files-found: error

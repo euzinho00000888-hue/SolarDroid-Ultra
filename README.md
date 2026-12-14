@@ -1,0 +1,66 @@
+# ☀ SolarDroid Ultra
+
+IDE de jogos Solar2D/Corona que roda no Android. Versão melhorada do
+[SolarDroid](https://github.com/Nandazdev2/SolarDroid) de Nandazdev2 (licença MIT).
+
+## Como gerar o APK (pelo Termux)
+
+O zip traz o código-fonte. O GitHub Actions (`.github/workflows/build.yml`) compila o APK,
+sem custo em repositório público. Passo a passo completo em [TUTORIAL-TERMUX.md](TUTORIAL-TERMUX.md).
+
+```bash
+termux-setup-storage          # uma vez
+pkg install -y unzip
+cd ~
+unzip -o storage/downloads/SolarDroid-Ultra-v2.zip
+cd SolarDroid-Ultra
+bash compilar-no-github.sh
+```
+
+O APK aparece em Download. Num PC com Android SDK: `ANDROID_HOME=... bash build.sh`.
+
+O app instala **ao lado** do SolarDroid antigo (pacote `com.mkapp.solardroid.ultra`), sem apagar nada.
+Os projetos do app antigo não passam sozinhos: copie o código ou importe um zip.
+
+## Configurar o Termux para o app (uma vez)
+
+No app: Terminal > Configurar (copia o comando), cole no Termux. Depois toque em "Login GitHub".
+Aceite a permissão do Termux quando o app pedir. Use o Termux do F-Droid ou do GitHub.
+
+## Novidades
+
+**Interface:** tema escuro novo, cartões de projeto, busca, barras de ferramentas.
+
+**Editor:** cores de sintaxe, números de linha, recuo automático, desfazer/refazer, buscar e trocar,
+barra de símbolos, trechos prontos, seletor de cor, zoom, salvamento automático,
+aviso de `end`/parêntese faltando e botão "Ver erro" que vai até a linha.
+
+**Projetos:** 4 modelos, retrato ou paisagem, duplicar, renomear, importar zip, cópias de segurança.
+
+**PC:** "Exportar para PC" gera em Download/SolarDroid um zip com `build.settings`, instruções e
+`abrir-no-pc.bat`. O `.exe` é gerado no PC, pelo Solar2D Simulator (File > Build).
+
+**GitHub:** "Enviar para o GitHub" usa o seu Termux (`git` + `gh`). Cria o repositório (privado por
+padrão) ou atualiza. Nunca usa push forçado. A pasta `~/solardroid-projects/<nome>` é um espelho
+do projeto do app: não edite direto nela.
+
+**APK dos jogos:** ícone (`icon.png`), permissões do `config.lua`, número de versão automático,
+APK menor e botão Instalar consertado.
+
+## Correções em relação ao original
+
+- Instalar o APK gerado falhava (`file://` é proibido desde o Android 7).
+- Em celular 64 bits faltava o `aapt2` no APK publicado no repositório.
+- `print()` não aparecia no console.
+- O APK dos jogos saía sem as bibliotecas `widget` e sem compressão.
+- Falha ao abrir um arquivo podia gravar um arquivo vazio por cima.
+
+## Limites
+
+- `assets/tools/android.jar` foi reduzido ao que o `aapt2` usa no celular (manifest e tabela de recursos).
+  A compilação do app usa o `android.jar` do SDK.
+
+- A chave em `assets/tools/solardroid.keystore` é pública (senha no código). Serve para testar;
+  para publicar numa loja use uma chave sua.
+- `bash tests/run.sh` testa no PC o verificador de Lua, a exportação e o script de envio.
+  As telas Android, o Termux real e o build do APK precisam ser testados no aparelho.
