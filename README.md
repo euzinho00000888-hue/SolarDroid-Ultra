@@ -66,6 +66,46 @@ do projeto do app: não edite direto nela.
 **APK dos jogos:** ícone (`icon.png`), permissões do `config.lua`, número de versão automático,
 APK menor e botão Instalar consertado.
 
+## Novidades da versão 3.1: plugins nativos (.so)
+
+Declare o plugin no `build.settings` do projeto, no formato do Solar2D:
+
+```lua
+settings =
+{
+    plugins =
+    {
+        ["plugin.s3d"] =
+        {
+            publisherId = "com.kan98",
+            supportedPlatforms =
+            {
+                android =
+                {
+                    url = "https://github.com/kan6868/solar3d/releases/download/v0.12.1/plugin.s3d-android.tgz"
+                }
+            }
+        }
+    }
+}
+```
+
+No código, `local s3d = require("plugin.s3d")`.
+
+- **Rodar:** o app baixa o `.tgz` (uma vez, fica em cache), separa a biblioteca da arquitetura do aparelho
+  (`libplugin.s3d.so`) e coloca a pasta no `package.cpath` do Lua antes de abrir o jogo.
+- **Compilar APK:** as bibliotecas vão para `lib/<abi>/` dentro do APK. Se algum plugin não tiver uma
+  arquitetura que o app traz (ex.: só `arm64-v8a`), essa arquitetura sai do APK e o log avisa.
+- **Segurança:** plugin é código nativo, com os mesmos poderes do app. A primeira vez que uma url aparece, o app
+  mostra o endereço e pergunta se pode baixar. Só `https://` é aceito. O app nunca sobrescreve as bibliotecas da engine.
+- **Menu do editor > Compilar > Plugins nativos (.so):** mostra o estado de cada plugin, baixa de novo, limpa o cache
+  e cria um `build.settings` de modelo. Há também um trecho pronto em Trechos.
+- **Verificar projeto** avisa quando há `require("plugin.xxx")` sem o plugin declarado no `build.settings`.
+
+Limites: só bibliotecas `.so` são usadas (plugins com código Java, `.jar`, não são suportados). Depois de trocar a
+versão de um plugin, use "Limpar cache" e feche o jogo por completo, porque o Android mantém a biblioteca carregada
+enquanto o app estiver aberto.
+
 ## Correções em relação ao original
 
 - Instalar o APK gerado falhava (`file://` é proibido desde o Android 7).
@@ -76,6 +116,8 @@ APK menor e botão Instalar consertado.
 
 ## Limites
 
+- Plugins nativos: `bash tests/run.sh` testa o `build.settings`, o `.tgz` e a detecção de arquitetura; o download e o
+  carregamento do `.so` só podem ser testados no aparelho.
 - `assets/tools/android.jar` foi reduzido ao que o `aapt2` usa no celular (manifest e tabela de recursos).
   A compilação do app usa o `android.jar` do SDK.
 

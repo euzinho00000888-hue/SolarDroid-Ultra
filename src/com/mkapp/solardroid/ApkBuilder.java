@@ -223,6 +223,12 @@ public class ApkBuilder {
     }
 
     public File buildApk(File projectDir, String packageName, String appName, String versionName, int versionCode) throws Exception {
+        return buildApk(projectDir, packageName, appName, versionName, versionCode, new ArrayList<PluginTools.Installed>());
+    }
+
+    /** plugins = plugins nativos já baixados (Plugins.prepare); as bibliotecas vão para lib/ABI/ do APK. */
+    public File buildApk(File projectDir, String packageName, String appName, String versionName, int versionCode,
+                         List<PluginTools.Installed> plugins) throws Exception {
         log("Preparando ferramentas...");
         ensureToolsExtracted();
 
@@ -279,7 +285,7 @@ public class ApkBuilder {
 
         log("Copiando estrutura da engine...");
         File templateApk = getTemplateApk();
-        buildFinalApk(templateApk, linkedApk, projectDir, finalUnsigned);
+        buildFinalApk(templateApk, linkedApk, projectDir, finalUnsigned, plugins);
 
         log("Assinando APK...");
         signApk(finalUnsigned, outputApk);
@@ -289,7 +295,36 @@ public class ApkBuilder {
         return outputApk;
     }
 
-    private void buildFinalApk(File templateApk, File linkedApk, File projectDir, File outputFile) throws Exception {
+    private static String abiOfEntry(String name) {
+        if (!name.startsWith("lib/")) return null;
+        String[] parts = name.split("/");
+        return parts.length >= 3 ? parts[1] : null;
+    }
+
+    private void buildFinalApk(File templateApk, File linkedApk, File projectDir, File outputFile,
+                               List<PluginTools.Installed> plugins) throws Exception {
+        // Com plugins, o APK só pode ter as arquiteturas que o app E todos os plugins trazem
+        List<String> keepAbis = null;
+        if (!plugins.isEmpty()) {
+            java.util.Set<String> templateAbis = new java.util.HashSet<String>();
+            ZipFile probe = new ZipFile(templateApk);
+            Enumeration<? extends ZipEntry> pe = probe.entries();
+            while (pe.hasMoreElements()) {
+                String abi = abiOfEntry(pe.nextElement().getName());
+                if (abi != null) templateAbis.add(abi);
+            }
+            probe.close();
+            keepAbis = PluginTools.commonAbis(templateAbis, plugins);
+            if (keepAbis.isEmpty()) {
+                StringBuilder why = new StringBuilder("Nenhuma arquitetura em comum entre o app (" + templateAbis + ") e os plugins:\n");
+                for (PluginTools.Installed p : plugins) why.append("• ").append(p.spec.name).append(": ").append(p.byAbi.keySet()).append("\n");
+                throw new Exception(why.toString().trim());
+            }
+            for (String abi : templateAbis) {
+                if (!keepAbis.contains(abi)) log("Sem " + abi + ": algum plugin não tem biblioteca para ela");
+            }
+        }
+
         ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(outputFile));
         java.util.Set<String> addedEntries = new java.util.HashSet<String>();
         currentZipOffset = 0;
@@ -324,10 +359,25 @@ public class ApkBuilder {
             if (name.startsWith("res/")) continue;
             if (name.startsWith("assets/")) continue;
             if (name.endsWith("/libaapt2tool.so")) continue; // ferramenta da IDE, o jogo não usa
+            String abi = abiOfEntry(name);
+            if (keepAbis != null && abi != null && !keepAbis.contains(abi)) continue;
             addZipEntry(zos, templateZip.getInputStream(entry), name);
             addedEntries.add(name);
         }
         templateZip.close();
+
+        // 2b. Plugins nativos (libplugin.NOME.so). As bibliotecas da engine nunca são substituídas.
+        for (PluginTools.Installed p : plugins) {
+            log("Adicionando plugin " + p.spec.name + "...");
+            for (String abi : keepAbis) {
+                for (File so : p.byAbi.get(abi)) {
+                    String entryName = "lib/" + abi + "/" + so.getName();
+                    if (addedEntries.contains(entryName)) continue;
+                    addZipEntry(zos, new FileInputStream(so), entryName);
+                    addedEntries.add(entryName);
+                }
+            }
+        }
 
         // 3. Adicionar assets do projeto do usuario (main.lua, config.lua, etc.)
         addProjectAssets(zos, projectDir, "assets/SolarProject", addedEntries);

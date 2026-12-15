@@ -53,6 +53,16 @@ public class BuildApkDialog {
 
     private static void start(final Activity a, final File dir, final String pkg, final String name,
                               final String version, final int code) {
+        // plugins nativos do build.settings são baixados (e aprovados) antes de compilar
+        Plugins.prepare(a, dir, new Plugins.Done() {
+            @Override public void run(java.util.List<PluginTools.Installed> plugins) {
+                build(a, dir, pkg, name, version, code, plugins);
+            }
+        });
+    }
+
+    private static void build(final Activity a, final File dir, final String pkg, final String name,
+                              final String version, final int code, final java.util.List<PluginTools.Installed> plugins) {
         final ProgressDialog progress = new ProgressDialog(a);
         progress.setTitle("Compilando APK...");
         progress.setMessage("Iniciando...");
@@ -69,7 +79,7 @@ public class BuildApkDialog {
                             });
                         }
                     });
-                    final File apk = builder.buildApk(dir, pkg, name, version, code);
+                    final File apk = builder.buildApk(dir, pkg, name, version, code, plugins);
                     a.runOnUiThread(new Runnable() {
                         @Override public void run() {
                             progress.dismiss();

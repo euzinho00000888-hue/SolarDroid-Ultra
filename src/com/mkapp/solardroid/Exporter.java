@@ -64,7 +64,11 @@ public final class Exporter {
     }
 
     private static String buildSettings(File projectDir) {
-        boolean landscape = "landscape".equals(configValue(projectDir, "orientation", "portrait"));
+        return settingsFor("landscape".equals(configValue(projectDir, "orientation", "portrait")));
+    }
+
+    /** build.settings básico (orientação e janela). */
+    public static String settingsFor(boolean landscape) {
         String o = landscape ? "landscapeRight" : "portrait";
         String list = landscape ? "\"landscapeRight\", \"landscapeLeft\"" : "\"portrait\"";
         return "settings =\n{\n"

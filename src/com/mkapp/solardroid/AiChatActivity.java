@@ -426,7 +426,11 @@ public class AiChatActivity extends Activity {
     }
 
     private void runProject() {
-        startActivity(new Intent(this, MainActivity.class).putExtra("projectName", projectName));
+        Plugins.runPreview(this, ProjectManager.getProjectDir(this, projectName), new Runnable() {
+            @Override public void run() {
+                startActivity(new Intent(AiChatActivity.this, MainActivity.class).putExtra("projectName", projectName));
+            }
+        });
     }
 
     // ---------- envio ----------

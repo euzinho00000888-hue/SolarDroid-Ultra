@@ -70,6 +70,9 @@ public final class ProjectCheck {
             lower.put(r.toLowerCase(Locale.US), r);
         }
 
+        Set<String> declared = new HashSet<String>();
+        for (PluginTools.Spec spec : PluginTools.forProject(project)) declared.add(spec.name);
+
         if (!exact.contains("main.lua")) out.add(new Finding(true, "main.lua", 0, "o projeto não tem main.lua"));
         if (!exact.contains("config.lua")) out.add(new Finding(false, "config.lua", 0, "não existe; o Solar2D usa o tamanho de tela padrão"));
 
@@ -88,13 +91,13 @@ public final class ProjectCheck {
             }
             LuaTools.Problem p = LuaTools.check(code);
             if (p != null) out.add(new Finding(true, r, p.line, p.message));
-            scanReferences(project, r, code, exact, lower, out);
+            scanReferences(project, r, code, exact, lower, declared, out);
         }
         return out;
     }
 
     private static void scanReferences(File project, String file, String code, Set<String> exact,
-                                       Map<String, String> lower, List<Finding> out) {
+                                       Map<String, String> lower, Set<String> declared, List<Finding> out) {
         String dir = file.contains("/") ? file.substring(0, file.lastIndexOf('/') + 1) : "";
         List<LuaTools.Token> tokens = LuaTools.tokenize(code);
         for (int i = 0; i < tokens.size(); i++) {
@@ -113,7 +116,7 @@ public final class ProjectCheck {
                 continue;
             }
             // require("modulo")
-            if (i >= 1 && prevIsRequire(code, tokens, i)) checkModule(file, t.line, value, exact, out);
+            if (i >= 1 && prevIsRequire(code, tokens, i)) checkModule(file, t.line, value, exact, declared, out);
         }
     }
 
@@ -149,8 +152,17 @@ public final class ProjectCheck {
         }
     }
 
-    private static void checkModule(String file, int line, String name, Set<String> exact, List<Finding> out) {
-        if (name.startsWith("plugin.") || BUILTIN_MODULES.contains(name)) return;
+    private static void checkModule(String file, int line, String name, Set<String> exact,
+                                    Set<String> declared, List<Finding> out) {
+        if (name.startsWith("plugin.")) {
+            // plugin nativo: precisa estar no build.settings (ou já vir dentro da IDE)
+            if (!declared.contains(name) && !PluginTools.BUNDLED.contains(name)) {
+                out.add(new Finding(false, file, line, "require(\"" + name + "\"): declare o plugin em build.settings "
+                    + "(settings.plugins) com a url android, senão ele não existe no jogo"));
+            }
+            return;
+        }
+        if (BUILTIN_MODULES.contains(name)) return;
         String path = name.replace('.', '/');
         if (exact.contains(path + ".lua") || exact.contains(path + "/init.lua")) return;
         out.add(new Finding(true, file, line, "require(\"" + name + "\"): não achei " + path + ".lua no projeto"));

@@ -203,6 +203,9 @@ public class EditorActivity extends Activity {
                 new Ui.Item(Icons.PHONE, "Compilar APK", new Runnable() {
                     @Override public void run() { BuildApkDialog.show(EditorActivity.this, projectDir); }
                 }),
+                new Ui.Item(Icons.BOX, "Plugins nativos (.so)", new Runnable() {
+                    @Override public void run() { Plugins.showManager(EditorActivity.this, projectDir); }
+                }),
                 new Ui.Item(Icons.BOX, "Exportar para PC (zip do projeto)", new Runnable() {
                     @Override public void run() { Actions.exportPc(EditorActivity.this, projectDir); }
                 })),
@@ -635,13 +638,20 @@ public class EditorActivity extends Activity {
         }
         final Intent intent = new Intent(this, MainActivity.class).putExtra("projectName", projectName);
         if (p == null) {
-            startActivity(intent);
+            launchPreview(intent);
         } else {
             Ui.confirm(this, "Possível erro no main.lua", "Linha " + p.line + ": " + p.message, "Rodar assim mesmo",
                 new Runnable() {
-                    @Override public void run() { startActivity(intent); }
+                    @Override public void run() { launchPreview(intent); }
                 });
         }
+    }
+
+    /** Baixa os plugins nativos do build.settings (se houver) e abre o jogo. */
+    private void launchPreview(final Intent intent) {
+        Plugins.runPreview(this, projectDir, new Runnable() {
+            @Override public void run() { startActivity(intent); }
+        });
     }
 
     private void refreshConsole() {

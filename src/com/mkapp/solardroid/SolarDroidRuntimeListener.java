@@ -9,6 +9,12 @@ public class SolarDroidRuntimeListener implements CoronaRuntimeListener {
     @Override
     public void onLoaded(CoronaRuntime runtime) {
         try {
+            Plugins.applyCpath(runtime.getLuaState());
+        } catch (Exception e) {
+            ConsoleLog.add("[DEBUG] ERRO ao configurar plugins nativos: " + e.getMessage());
+        }
+
+        try {
             LuaState L = runtime.getLuaState();
             L.pushJavaFunction(new SolarDroidPrintFunction());
             L.setField(LuaState.GLOBALSINDEX, "printf");

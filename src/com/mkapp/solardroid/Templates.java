@@ -106,6 +106,7 @@ public final class Templates {
         {"Física", "local physics = require(\"physics\")\nphysics.start()\nphysics.addBody(objeto, \"dynamic\")\n"},
         {"Som", "local som = audio.loadSound(\"som.wav\")\naudio.play(som)\n"},
         {"Botão (widget)", "local widget = require(\"widget\")\nlocal botao = widget.newButton({\n    label = \"Jogar\",\n    x = display.contentCenterX,\n    y = display.contentCenterY,\n    onRelease = function() print(\"jogar\") end,\n})\n"},
+        {"Plugins nativos (build.settings)", "plugins =\n{\n    [\"plugin.nome\"] =\n    {\n        publisherId = \"com.autor\",\n        supportedPlatforms =\n        {\n            android = { url = \"https://exemplo.com/plugin.nome-android.tgz\" },\n        },\n    },\n}\n"},
         {"Salvar pontos", "local caminho = system.pathForFile(\"pontos.txt\", system.DocumentsDirectory)\nlocal arquivo = io.open(caminho, \"w\")\narquivo:write(tostring(pontos))\nio.close(arquivo)\n"},
     };
 }

@@ -165,7 +165,11 @@ public class ProjectListActivity extends Activity {
             new Ui.Section("Abrir",
                 new Ui.Item(Icons.PLAY, "Rodar", new Runnable() {
                     @Override public void run() {
-                        startActivity(new Intent(c, MainActivity.class).putExtra("projectName", project.getName()));
+                        Plugins.runPreview(ProjectListActivity.this, project, new Runnable() {
+                            @Override public void run() {
+                                startActivity(new Intent(c, MainActivity.class).putExtra("projectName", project.getName()));
+                            }
+                        });
                     }
                 }),
                 new Ui.Item(Icons.SPARK, "Conversar com a IA", new Runnable() {
