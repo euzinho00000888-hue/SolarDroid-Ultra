@@ -11,7 +11,7 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Entrega o APK recém-compilado ao instalador do Android (só leitura, só essa pasta). */
+/** Entrega o APK recém-compilado ao instalador e o zip a compartilhar (só leitura, só essas pastas). */
 public class ApkProvider extends ContentProvider {
 
     public static Uri uriFor(android.content.Context c, File apk) {
@@ -21,8 +21,8 @@ public class ApkProvider extends ContentProvider {
 
     private File resolve(Uri uri) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
-        if (name == null || name.contains("/") || !name.endsWith(".apk")) throw new FileNotFoundException();
-        File f = new File(new File(getContext().getCacheDir(), "apkbuild"), name);
+        if (name == null || name.contains("/") || !(name.endsWith(".apk") || name.endsWith(".zip"))) throw new FileNotFoundException();
+        File f = new File(new File(getContext().getCacheDir(), name.endsWith(".zip") ? "share" : "apkbuild"), name);
         if (!f.isFile()) throw new FileNotFoundException(name);
         return f;
     }
@@ -44,7 +44,10 @@ public class ApkProvider extends ContentProvider {
         }
     }
 
-    @Override public String getType(Uri uri) { return "application/vnd.android.package-archive"; }
+    @Override public String getType(Uri uri) {
+        String n = uri.getLastPathSegment();
+        return n != null && n.endsWith(".zip") ? "application/zip" : "application/vnd.android.package-archive";
+    }
     @Override public Uri insert(Uri uri, ContentValues v) { return null; }
     @Override public int delete(Uri uri, String s, String[] a) { return 0; }
     @Override public int update(Uri uri, ContentValues v, String s, String[] a) { return 0; }

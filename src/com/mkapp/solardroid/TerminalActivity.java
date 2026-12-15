@@ -23,12 +23,16 @@ public class TerminalActivity extends Activity {
         LinearLayout root = Ui.column(this, Ui.BG);
 
         LinearLayout top = Ui.bar(this);
-        top.addView(Ui.text(this, "Terminal (Termux)", 17, Ui.TEXT),
-            new LinearLayout.LayoutParams(0, -2, 1f));
-        Ui.add(top, Ui.button(this, "Configurar", new Runnable() {
+        top.addView(Ui.iconButton(this, Icons.BACK, new Runnable() {
+            @Override public void run() { finish(); }
+        }));
+        TextView heading = Ui.text(this, "Terminal (Termux)", 17, Ui.TEXT);
+        heading.setPadding(Ui.dp(this, 10), 0, 0, 0);
+        top.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
+        Ui.add(top, Ui.button(this, Icons.SETTINGS, "Configurar", new Runnable() {
             @Override public void run() { Termux.showSetup(TerminalActivity.this); }
         }), 6);
-        Ui.add(top, Ui.button(this, "Limpar", new Runnable() {
+        Ui.add(top, Ui.button(this, Icons.TRASH, "Limpar", new Runnable() {
             @Override public void run() { TerminalLog.clear(); }
         }), 6);
         root.addView(top);
@@ -42,13 +46,13 @@ public class TerminalActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         LinearLayout chips = Ui.bar(this);
-        String[] quick = {"ls", "pwd", "git status", "git log --oneline -5", "gh auth status", "gh repo list", "cd ~/solardroid-projects"};
+        String[] quick = {"ls", "pwd", "git status", "git log --oneline -5", "gh auth status", "gh repo list", "cat ~/solardroid-last-build.txt", "cd ~/solardroid-projects"};
         for (final String cmd : quick) {
             Ui.add(chips, Ui.button(this, cmd, new Runnable() {
                 @Override public void run() { execute(cmd); }
             }), 6);
         }
-        Ui.add(chips, Ui.button(this, "Login GitHub", Ui.BLUE, Ui.BG, new Runnable() {
+        Ui.add(chips, Ui.button(this, Icons.BRANCH, "Login GitHub", Ui.BLUE, Ui.BG, new Runnable() {
             @Override public void run() {
                 if (Termux.ensureReady(TerminalActivity.this)) {
                     Termux.run(TerminalActivity.this, "pkg install -y git gh && gh auth login; read -p 'Enter para fechar'", false, 3);
@@ -68,7 +72,7 @@ public class TerminalActivity extends Activity {
             }
         });
         line.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
-        Ui.add(line, Ui.button(this, "Rodar", Ui.ACCENT, Ui.BG, new Runnable() {
+        Ui.add(line, Ui.button(this, Icons.PLAY, "Rodar", Ui.ACCENT, Ui.BG, new Runnable() {
             @Override public void run() { send(); }
         }), 8);
         root.addView(line);

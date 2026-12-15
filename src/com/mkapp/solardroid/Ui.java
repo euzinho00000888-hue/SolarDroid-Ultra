@@ -13,7 +13,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -150,5 +152,117 @@ public final class Ui {
         l.setPadding(dp(c, 22), dp(c, 8), dp(c, 22), 0);
         for (View v : views) l.addView(v);
         return l;
+    }
+
+    // ---------- ícones ----------
+
+    /** Botão só com ícone (40 dp). */
+    public static ImageView iconButton(Context c, int icon, int bg, int fg, final Runnable action) {
+        ImageView b = new ImageView(c);
+        b.setImageDrawable(Icons.of(c, icon, fg, 20));
+        b.setScaleType(ImageView.ScaleType.CENTER);
+        b.setMinimumWidth(dp(c, 40));
+        b.setMinimumHeight(dp(c, 40));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), round(c, bg, 10), null));
+        b.setClickable(true);
+        b.setFocusable(true);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { action.run(); }
+        });
+        return b;
+    }
+
+    public static ImageView iconButton(Context c, int icon, Runnable action) {
+        return iconButton(c, icon, RAISED, TEXT, action);
+    }
+
+    /** Botão com ícone e texto. */
+    public static TextView button(Context c, int icon, String label, int bg, int fg, Runnable action) {
+        TextView b = button(c, label, bg, fg, action);
+        withIcon(b, icon, fg, 18);
+        return b;
+    }
+
+    public static TextView button(Context c, int icon, String label, Runnable action) {
+        return button(c, icon, label, RAISED, TEXT, action);
+    }
+
+    /** Coloca um ícone à esquerda do texto. */
+    public static TextView withIcon(TextView t, int icon, int color, int sizeDp) {
+        Context c = t.getContext();
+        t.setCompoundDrawables(Icons.of(c, icon, color, sizeDp), null, null, null);
+        t.setCompoundDrawablePadding(dp(c, 8));
+        return t;
+    }
+
+    public static ImageView image(Context c, int icon, int color, int sizeDp) {
+        ImageView v = new ImageView(c);
+        v.setImageDrawable(Icons.of(c, icon, color, sizeDp));
+        return v;
+    }
+
+    // ---------- menu em categorias ----------
+
+    public static final class Item {
+        final int icon;
+        final String label;
+        final Runnable action;
+        public Item(int icon, String label, Runnable action) {
+            this.icon = icon;
+            this.label = label;
+            this.action = action;
+        }
+    }
+
+    public static final class Section {
+        final String title;
+        final Item[] items;
+        public Section(String title, Item... items) {
+            this.title = title;
+            this.items = items;
+        }
+    }
+
+    /** Lista de opções separadas por categoria, cada uma com seu ícone. */
+    public static void menu(Context c, String title, Section... sections) {
+        final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(c, 8), dp(c, 4), dp(c, 8), dp(c, 8));
+        for (Section sec : sections) {
+            TextView head = text(c, sec.title.toUpperCase(), 11, ACCENT);
+            head.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            head.setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 4));
+            box.addView(head);
+            for (final Item it : sec.items) {
+                TextView row = text(c, it.label, 15, TEXT);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinHeight(dp(c, 46));
+                row.setPadding(dp(c, 14), 0, dp(c, 14), 0);
+                withIcon(row, it.icon, MUTED, 20);
+                row.setCompoundDrawablePadding(dp(c, 14));
+                row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, null));
+                row.setClickable(true);
+                row.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (holder[0] != null) holder[0].dismiss();
+                        it.action.run();
+                    }
+                });
+                box.addView(row);
+            }
+        }
+        ScrollView scroll = new ScrollView(c);
+        scroll.addView(box);
+        holder[0] = dialog(c).setTitle(title).setView(scroll).setNegativeButton("Fechar", null).create();
+        holder[0].show();
+    }
+
+    /** Título de seção dentro de uma tela. */
+    public static TextView sectionTitle(Context c, String s) {
+        TextView t = text(c, s.toUpperCase(), 11, ACCENT);
+        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setPadding(dp(c, 4), dp(c, 18), 0, dp(c, 6));
+        return t;
     }
 }

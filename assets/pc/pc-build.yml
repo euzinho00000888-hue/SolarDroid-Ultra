@@ -1,0 +1,39 @@
+# Gerado pelo SolarDroid. Compila o jogo para Windows no GitHub Actions.
+# Roda sozinho a cada envio e também na mão: gh workflow run solardroid-pc.yml
+name: SolarDroid PC
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      solar2d_tag:
+        description: "Versão do Solar2D (vazio = a mais nova)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOLAR2D_TAG: ${{ inputs.solar2d_tag }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Compilar para Windows
+        shell: pwsh
+        run: ./.solardroid/build-windows.ps1
+
+      - name: Guardar o resultado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jogo-windows
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: warn

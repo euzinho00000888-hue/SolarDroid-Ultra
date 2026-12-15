@@ -1,4 +1,4 @@
-# ☀ SolarDroid Ultra
+# SolarDroid Ultra
 
 IDE de jogos Solar2D/Corona que roda no Android. Versão melhorada do
 [SolarDroid](https://github.com/Nandazdev2/SolarDroid) de Nandazdev2 (licença MIT).
@@ -38,7 +38,26 @@ aviso de `end`/parêntese faltando e botão "Ver erro" que vai até a linha.
 **Projetos:** 4 modelos, retrato ou paisagem, duplicar, renomear, importar zip, cópias de segurança.
 
 **PC:** "Exportar para PC" gera em Download/SolarDroid um zip com `build.settings`, instruções e
-`abrir-no-pc.bat`. O `.exe` é gerado no PC, pelo Solar2D Simulator (File > Build).
+`abrir-no-pc.bat`. Para gerar o jogo de PC sem ter um PC, use **Compilar para PC** (abaixo).
+
+## Novidades da versão 3.0
+
+**Assistente IA (OpenRouter, sua própria chave).** Ajustes > Assistente IA: cole a chave de openrouter.ai/keys,
+toque em Testar e escolha o modelo (há filtro de gratuitos). No editor, o ícone de estrela abre a conversa. A IA
+recebe a lista de arquivos, o texto dos `.lua`, o arquivo aberto e o fim do console, e devolve arquivos inteiros.
+Você vê cada um, toca em Aplicar (antes disso o app guarda uma cópia, então existe Desfazer) ou Aplicar e rodar.
+"Corrigir com IA" na barra do console manda o erro direto. Na lista de projetos, "Criar com IA" faz um jogo do zero.
+A chave fica só no aparelho (não entra em zip, cópia ou GitHub).
+
+**Compilar para PC.** Menu do projeto > Compilar para PC. O Termux envia o projeto para um repositório seu, o GitHub
+Actions instala o Solar2D num Windows e compila, e o resultado volta para Download/SolarDroid/NOME-pc. Precisa de
+Termux com `git`, `gh` e login no GitHub (Ajustes > Termux e GitHub > Entrar no GitHub faz tudo). O workflow tenta
+gerar o `.exe` com o CoronaBuilder; se o Solar2D não gerar, entrega um pacote portátil (jogo + executor + `Jogar.bat`).
+O app diz qual dos dois saiu.
+
+**Nova categoria Ajustes** (IA, Editor, Compilar para PC, Termux e GitHub), **ícones próprios** desenhados em código
+(sem emoji), menus agrupados por categoria, **Verificar projeto** (sintaxe de todos os .lua, imagens e sons que não
+existem, maiúsculas trocadas, módulos que faltam), compartilhar zip e cópia automática antes de rodar.
 
 **GitHub:** "Enviar para o GitHub" usa o seu Termux (`git` + `gh`). Cria o repositório (privado por
 padrão) ou atualiza. Nunca usa push forçado. A pasta `~/solardroid-projects/<nome>` é um espelho
@@ -62,5 +81,5 @@ APK menor e botão Instalar consertado.
 
 - A chave em `assets/tools/solardroid.keystore` é pública (senha no código). Serve para testar;
   para publicar numa loja use uma chave sua.
-- `bash tests/run.sh` testa no PC o verificador de Lua, a exportação e o script de envio.
+- `bash tests/run.sh` testa no PC o verificador de Lua, a exportação, o protocolo da IA, o verificador de projeto e os scripts do Termux (envio e build para PC).
   As telas Android, o Termux real e o build do APK precisam ser testados no aparelho.

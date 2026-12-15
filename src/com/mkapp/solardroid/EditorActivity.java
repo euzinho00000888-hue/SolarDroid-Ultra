@@ -39,6 +39,7 @@ public class EditorActivity extends Activity {
     private ScrollView consoleScroll;
     private LinearLayout sideMenu, fileList, consolePanel;
     private boolean loaded;
+    private long diskStamp;
 
     private final Runnable autosave = new Runnable() {
         @Override public void run() { save(); }
@@ -81,42 +82,49 @@ public class EditorActivity extends Activity {
         return Ui.button(this, label, action);
     }
 
+    private TextView tool(int icon, String label, final Runnable action) {
+        return Ui.button(this, icon, label, action);
+    }
+
     private LinearLayout buildMain() {
         LinearLayout root = Ui.column(this, Ui.BG);
 
         LinearLayout top = Ui.bar(this);
-        top.addView(tool("☰", new Runnable() {
+        top.addView(Ui.iconButton(this, Icons.MENU, new Runnable() {
             @Override public void run() { toggleMenu(); }
         }));
         title = Ui.text(this, "", 14, Ui.TEXT);
         title.setSingleLine(true);
         title.setPadding(Ui.dp(this, 10), 0, 0, 0);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        Ui.add(top, tool("⋮", new Runnable() {
+        Ui.add(top, Ui.iconButton(this, Icons.SPARK, Ui.RAISED, Ui.ACCENT, new Runnable() {
+            @Override public void run() { openAi(null); }
+        }), 6);
+        Ui.add(top, Ui.iconButton(this, Icons.MORE, new Runnable() {
             @Override public void run() { showMore(); }
         }), 6);
-        Ui.add(top, Ui.button(this, "▶ Rodar", Ui.ACCENT, Ui.BG, new Runnable() {
+        Ui.add(top, Ui.button(this, Icons.PLAY, "Rodar", Ui.ACCENT, Ui.BG, new Runnable() {
             @Override public void run() { runProject(); }
         }), 6);
         root.addView(top);
 
         LinearLayout tools = Ui.bar(this);
-        Ui.add(tools, tool("↶", new Runnable() { @Override public void run() { editor.undo(); } }), 0);
-        Ui.add(tools, tool("↷", new Runnable() { @Override public void run() { editor.redo(); } }), 6);
-        Ui.add(tools, tool("Buscar", new Runnable() { @Override public void run() { showSearch(); } }), 6);
-        Ui.add(tools, tool("Trechos", new Runnable() { @Override public void run() { showSnippets(); } }), 6);
-        Ui.add(tools, tool("Cor", new Runnable() { @Override public void run() { showColorPicker(); } }), 6);
-        Ui.add(tools, tool("Ir p/ linha", new Runnable() { @Override public void run() { askLine(); } }), 6);
-        Ui.add(tools, tool("A−", new Runnable() { @Override public void run() { zoom(-1); } }), 6);
-        Ui.add(tools, tool("A+", new Runnable() { @Override public void run() { zoom(1); } }), 6);
+        Ui.add(tools, Ui.iconButton(this, Icons.UNDO, new Runnable() { @Override public void run() { editor.undo(); } }), 0);
+        Ui.add(tools, Ui.iconButton(this, Icons.REDO, new Runnable() { @Override public void run() { editor.redo(); } }), 6);
+        Ui.add(tools, tool(Icons.SEARCH, "Buscar", new Runnable() { @Override public void run() { showSearch(); } }), 6);
+        Ui.add(tools, tool(Icons.CODE, "Trechos", new Runnable() { @Override public void run() { showSnippets(); } }), 6);
+        Ui.add(tools, tool(Icons.PALETTE, "Cor", new Runnable() { @Override public void run() { showColorPicker(); } }), 6);
+        Ui.add(tools, tool(Icons.LINE, "Ir p/ linha", new Runnable() { @Override public void run() { askLine(); } }), 6);
+        Ui.add(tools, Ui.iconButton(this, Icons.ZOOM_OUT, new Runnable() { @Override public void run() { zoom(-1); } }), 6);
+        Ui.add(tools, Ui.iconButton(this, Icons.ZOOM_IN, new Runnable() { @Override public void run() { zoom(1); } }), 6);
         root.addView(Ui.scrollRow(this, tools));
 
         editor = new CodeEditor(this);
-        editor.setTextSize(getSharedPreferences("ui", 0).getInt("fontSize", 14));
+        editor.setTextSize(Prefs.fontSize(this));
         editor.setOnCodeChange(new Runnable() {
             @Override public void run() {
                 editor.removeCallbacks(autosave);
-                editor.postDelayed(autosave, 1500);
+                editor.postDelayed(autosave, Prefs.autosaveMs(EditorActivity.this));
                 editor.removeCallbacks(checker);
                 editor.postDelayed(checker, 700);
             }
@@ -138,22 +146,27 @@ public class EditorActivity extends Activity {
         root.addView(Ui.scrollRow(this, keys));
 
         LinearLayout bar = Ui.bar(this);
-        bar.addView(tool("Console ▾", new Runnable() {
+        bar.addView(tool(Icons.TERMINAL, "Console", new Runnable() {
             @Override public void run() {
                 boolean show = consolePanel.getVisibility() != View.VISIBLE;
                 consolePanel.setVisibility(show ? View.VISIBLE : View.GONE);
             }
         }));
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        Ui.add(bar, tool("Ver erro", new Runnable() { @Override public void run() { goToError(); } }), 6);
-        Ui.add(bar, tool("Copiar", new Runnable() {
+        Ui.add(bar, tool(Icons.BUG, "Ver erro", new Runnable() { @Override public void run() { goToError(); } }), 6);
+        Ui.add(bar, Ui.button(this, Icons.SPARK, "Corrigir com IA", Ui.RAISED, Ui.ACCENT, new Runnable() {
+            @Override public void run() {
+                openAi("Rodei o jogo e deu erro (veja o console). Corrija.");
+            }
+        }), 6);
+        Ui.add(bar, Ui.iconButton(this, Icons.COPY, new Runnable() {
             @Override public void run() {
                 ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE))
                     .setPrimaryClip(ClipData.newPlainText("console", ConsoleLog.getAll()));
                 Ui.toast(EditorActivity.this, "Log copiado");
             }
         }), 6);
-        Ui.add(bar, tool("Limpar", new Runnable() {
+        Ui.add(bar, Ui.iconButton(this, Icons.TRASH, new Runnable() {
             @Override public void run() {
                 ConsoleLog.clear();
                 refreshConsole();
@@ -174,18 +187,75 @@ public class EditorActivity extends Activity {
     }
 
     private void showMore() {
-        String[] items = {"Exportar para PC", "Enviar para o GitHub", "Terminal", "Compilar APK", "Salvar cópia de segurança", "Restaurar cópia"};
-        Ui.choose(this, projectName, items, new Ui.Action() {
-            @Override public void run(int i) {
-                save();
-                if (i == 0) Actions.exportPc(EditorActivity.this, projectDir);
-                else if (i == 1) Actions.github(EditorActivity.this, projectDir);
-                else if (i == 2) startActivity(new Intent(EditorActivity.this, TerminalActivity.class));
-                else if (i == 3) BuildApkDialog.show(EditorActivity.this, projectDir);
-                else if (i == 4) makeBackup();
-                else showBackups();
-            }
-        });
+        save();
+        Ui.menu(this, projectName,
+            new Ui.Section("Inteligência artificial",
+                new Ui.Item(Icons.SPARK, "Conversar com a IA", new Runnable() {
+                    @Override public void run() { openAi(null); }
+                }),
+                new Ui.Item(Icons.BUG, "Corrigir o erro do console", new Runnable() {
+                    @Override public void run() { openAi("Rodei o jogo e deu erro (veja o console). Corrija."); }
+                })),
+            new Ui.Section("Compilar",
+                new Ui.Item(Icons.MONITOR, "Compilar para PC (GitHub Actions)", new Runnable() {
+                    @Override public void run() { Actions.buildPc(EditorActivity.this, projectDir); }
+                }),
+                new Ui.Item(Icons.PHONE, "Compilar APK", new Runnable() {
+                    @Override public void run() { BuildApkDialog.show(EditorActivity.this, projectDir); }
+                }),
+                new Ui.Item(Icons.BOX, "Exportar para PC (zip do projeto)", new Runnable() {
+                    @Override public void run() { Actions.exportPc(EditorActivity.this, projectDir); }
+                })),
+            new Ui.Section("Projeto",
+                new Ui.Item(Icons.CHECKLIST, "Verificar projeto", new Runnable() {
+                    @Override public void run() { showCheck(); }
+                }),
+                new Ui.Item(Icons.SAVE, "Salvar cópia de segurança", new Runnable() {
+                    @Override public void run() { makeBackup(); }
+                }),
+                new Ui.Item(Icons.HISTORY, "Restaurar cópia", new Runnable() {
+                    @Override public void run() { showBackups(); }
+                }),
+                new Ui.Item(Icons.SHARE, "Compartilhar projeto (zip)", new Runnable() {
+                    @Override public void run() { Actions.share(EditorActivity.this, projectDir); }
+                })),
+            new Ui.Section("GitHub e Termux",
+                new Ui.Item(Icons.BRANCH, "Enviar para o GitHub", new Runnable() {
+                    @Override public void run() { Actions.github(EditorActivity.this, projectDir); }
+                }),
+                new Ui.Item(Icons.TERMINAL, "Terminal", new Runnable() {
+                    @Override public void run() { startActivity(new Intent(EditorActivity.this, TerminalActivity.class)); }
+                })),
+            new Ui.Section("Ajustes",
+                new Ui.Item(Icons.SETTINGS, "Ajustes do app", new Runnable() {
+                    @Override public void run() { startActivity(new Intent(EditorActivity.this, SettingsActivity.class)); }
+                })));
+    }
+
+    private void openAi(String prompt) {
+        save();
+        String rel = "";
+        if (currentFile != null && currentFile.getPath().startsWith(projectDir.getPath() + File.separator)) {
+            rel = currentFile.getPath().substring(projectDir.getPath().length() + 1);
+        }
+        Intent i = new Intent(this, AiChatActivity.class).putExtra("projectName", projectName).putExtra("openFile", rel);
+        if (prompt != null) i.putExtra("autoPrompt", prompt);
+        startActivity(i);
+    }
+
+    private void showCheck() {
+        final java.util.List<ProjectCheck.Finding> found = ProjectCheck.run(projectDir);
+        android.app.AlertDialog.Builder b = Ui.dialog(this).setTitle("Verificar projeto")
+            .setMessage(ProjectCheck.summary(found, 25))
+            .setNegativeButton("Fechar", null);
+        if (!found.isEmpty()) {
+            b.setPositiveButton("Corrigir com IA", new android.content.DialogInterface.OnClickListener() {
+                @Override public void onClick(android.content.DialogInterface d, int w) {
+                    openAi(ProjectCheck.asPrompt(found));
+                }
+            });
+        }
+        b.show();
     }
 
     private void makeBackup() {
@@ -286,8 +356,8 @@ public class EditorActivity extends Activity {
     }
 
     private void zoom(int delta) {
-        int size = Math.max(9, Math.min(26, getSharedPreferences("ui", 0).getInt("fontSize", 14) + delta));
-        getSharedPreferences("ui", 0).edit().putInt("fontSize", size).apply();
+        int size = Math.max(9, Math.min(26, Prefs.fontSize(this) + delta));
+        Prefs.setFontSize(this, size);
         editor.setTextSize(size);
     }
 
@@ -309,8 +379,9 @@ public class EditorActivity extends Activity {
     private void showStatus() {
         if (currentFile == null) return;
         LuaTools.Problem p = currentFile.getName().endsWith(".lua") ? LuaTools.check(editor.getText()) : null;
-        status.setText(p == null ? "✓ " + currentFile.getName() : "⚠ linha " + p.line + ": " + p.message);
+        status.setText(p == null ? currentFile.getName() : "linha " + p.line + ": " + p.message);
         status.setTextColor(p == null ? Ui.MUTED : Ui.RED);
+        Ui.withIcon(status, p == null ? Icons.CHECK : Icons.WARN, p == null ? Ui.GREEN : Ui.RED, 14);
     }
 
     // ---------- arquivos ----------
@@ -320,9 +391,9 @@ public class EditorActivity extends Activity {
         menu.setClickable(true);
         LinearLayout top = Ui.bar(this);
         top.addView(Ui.text(this, "Arquivos", 15, Ui.TEXT), new LinearLayout.LayoutParams(0, -2, 1f));
-        Ui.add(top, tool("+ Arq", new Runnable() { @Override public void run() { newEntry(false); } }), 4);
-        Ui.add(top, tool("+ Pasta", new Runnable() { @Override public void run() { newEntry(true); } }), 4);
-        Ui.add(top, tool("Importar", new Runnable() { @Override public void run() { pickFiles(); } }), 4);
+        Ui.add(top, Ui.iconButton(this, Icons.FILE, new Runnable() { @Override public void run() { newEntry(false); } }), 4);
+        Ui.add(top, Ui.iconButton(this, Icons.FOLDER, new Runnable() { @Override public void run() { newEntry(true); } }), 4);
+        Ui.add(top, Ui.iconButton(this, Icons.IMPORT, new Runnable() { @Override public void run() { pickFiles(); } }), 4);
         menu.addView(top);
         fileList = Ui.column(this, Ui.SURFACE);
         ScrollView scroll = new ScrollView(this);
@@ -352,8 +423,8 @@ public class EditorActivity extends Activity {
             }
         });
         for (final File f : files) {
-            TextView item = Ui.text(this, (f.isDirectory() ? "📁 " : "📄 ") + f.getName(), 14,
-                f.equals(currentFile) ? Ui.ACCENT : Ui.TEXT);
+            TextView item = Ui.text(this, f.getName(), 14, f.equals(currentFile) ? Ui.ACCENT : Ui.TEXT);
+            Ui.withIcon(item, f.isDirectory() ? Icons.FOLDER : Icons.FILE, f.equals(currentFile) ? Ui.ACCENT : Ui.MUTED, 18);
             item.setPadding(Ui.dp(this, 14 + depth * 18), Ui.dp(this, 11), Ui.dp(this, 14), Ui.dp(this, 11));
             item.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
@@ -522,6 +593,7 @@ public class EditorActivity extends Activity {
         try {
             editor.open(f.exists() ? FileUtil.read(f) : "", f.getName().endsWith(".lua") || f.getName().endsWith(".settings"));
             loaded = true;
+            diskStamp = f.lastModified();
         } catch (Exception e) {
             // sem isso, o salvamento automático gravaria um arquivo vazio por cima
             loaded = false;
@@ -538,6 +610,7 @@ public class EditorActivity extends Activity {
         try {
             FileUtil.write(currentFile, editor.getText().toString());
             editor.markSaved();
+            diskStamp = currentFile.lastModified();
             projectDir.setLastModified(System.currentTimeMillis());
         } catch (Exception e) {
             Ui.toast(this, "Erro ao salvar: " + e.getMessage());
@@ -546,6 +619,13 @@ public class EditorActivity extends Activity {
 
     private void runProject() {
         save();
+        if (Prefs.backupBeforeRun(this)) {
+            try {
+                ProjectManager.backup(this, projectDir);
+            } catch (Exception ignored) {
+                // a cópia é um extra; rodar não depende dela
+            }
+        }
         LuaTools.Problem p = null;
         try {
             p = LuaTools.check(FileUtil.read(new File(projectDir, "main.lua")));
@@ -581,6 +661,18 @@ public class EditorActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (consoleView != null) refreshConsole();
+        reloadIfChangedOutside();
+    }
+
+    /** A IA (ou uma restauração) pode ter mudado arquivos enquanto o editor estava em segundo plano. */
+    private void reloadIfChangedOutside() {
+        if (currentFile == null || !loaded || editor == null || editor.isDirty()) return;
+        if (!currentFile.isFile()) {
+            openFile(new File(projectDir, "main.lua"), false);
+        } else if (currentFile.lastModified() != diskStamp) {
+            openFile(currentFile, false);
+        }
+        if (sideMenu != null && sideMenu.getVisibility() == View.VISIBLE) refreshFiles();
     }
 
     @Override

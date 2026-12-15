@@ -24,9 +24,15 @@ public final class Exporter {
 
     /** Projeto pronto para o Solar2D Simulator. prefix = "" (GitHub) ou "Nome/" (PC). */
     public static void forPc(File projectDir, String name, String prefix, OutputStream out) throws IOException {
+        forPc(projectDir, name, prefix, out, null);
+    }
+
+    /** extras = pares {caminho no zip, conteúdo}, por exemplo o workflow do GitHub Actions. */
+    public static void forPc(File projectDir, String name, String prefix, OutputStream out, String[][] extras) throws IOException {
         ZipOutputStream zip = new ZipOutputStream(out);
         try {
             addDir(zip, projectDir, prefix);
+            if (extras != null) for (String[] e : extras) addText(zip, prefix + e[0], e[1]);
             if (!new File(projectDir, "build.settings").exists()) {
                 addText(zip, prefix + "build.settings", buildSettings(projectDir));
             }
@@ -34,7 +40,7 @@ public final class Exporter {
                 addText(zip, prefix + "README.md", readme(name));
             }
             if (!new File(projectDir, ".gitignore").exists()) {
-                addText(zip, prefix + ".gitignore", ".DS_Store\nThumbs.db\n*.tmp\n*.apk\n");
+                addText(zip, prefix + ".gitignore", ".DS_Store\nThumbs.db\n*.tmp\n*.apk\ndist/\n");
             }
             if (!new File(projectDir, "abrir-no-pc.bat").exists()) {
                 addText(zip, prefix + "abrir-no-pc.bat", windowsLauncher());

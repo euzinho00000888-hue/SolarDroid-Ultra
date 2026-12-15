@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
 
         FrameLayout rootLayout = new FrameLayout(this);
         rootLayout.addView(myCoronaView, layoutParams);
-        android.widget.TextView stop = Ui.button(this, "✕", 0x66000000, 0xFFFFFFFF, new Runnable() {
+        android.widget.ImageView stop = Ui.iconButton(this, Icons.CLOSE, 0x66000000, 0xFFFFFFFF, new Runnable() {
             @Override public void run() { finish(); }
         });
         FrameLayout.LayoutParams stopParams = new FrameLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36),
